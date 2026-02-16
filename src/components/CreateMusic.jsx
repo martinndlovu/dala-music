@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback } from 'react'
-import { Sparkles, ArrowRight, Settings2 } from 'lucide-react'
+import { Sparkles, ArrowRight, Settings2, Mic, ChevronDown, ChevronUp } from 'lucide-react'
 import { generateMusic, checkTaskStatus } from '../services/api'
 import LoadingWave from './LoadingWave'
 import TrackCard from './TrackCard'
@@ -53,6 +53,8 @@ export default function CreateMusic({ library, setLibrary, onPlay, currentTrack 
   const [selectedGenre, setSelectedGenre] = useState(null)
   const [showAllGenres, setShowAllGenres] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
+  const [lyrics, setLyrics] = useState('')
+  const [showLyrics, setShowLyrics] = useState(false)
   const pollRef = useRef(null)
 
   const stopPolling = useCallback(() => {
@@ -85,12 +87,13 @@ export default function CreateMusic({ library, setLibrary, onPlay, currentTrack 
     try {
       const { taskId } = await generateMusic({
         prompt: prompt.trim(),
-        customMode,
-        instrumental,
+        customMode: customMode || !!lyrics.trim(),
+        instrumental: lyrics.trim() ? false : instrumental,
         model,
         style: style.trim(),
         title: title.trim(),
         vocalGender,
+        lyrics: lyrics.trim() || undefined,
       })
 
       if (!taskId) throw new Error('No taskId received')
@@ -196,6 +199,25 @@ export default function CreateMusic({ library, setLibrary, onPlay, currentTrack 
             Settings
           </button>
 
+          {/* Custom Lyrics toggle */}
+          <button
+            type="button"
+            onClick={() => setShowLyrics(!showLyrics)}
+            className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[12px] font-medium transition-colors ${
+              showLyrics
+                ? 'bg-[var(--color-bg-hover)] text-[var(--color-text-primary)]'
+                : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)]'
+            }`}
+          >
+            <Mic className="h-3.5 w-3.5" strokeWidth={1.5} />
+            Lyrics
+            {showLyrics ? (
+              <ChevronUp className="h-3 w-3" strokeWidth={1.5} />
+            ) : (
+              <ChevronDown className="h-3 w-3" strokeWidth={1.5} />
+            )}
+          </button>
+
           <div className="flex-1" />
 
           {/* Enhance with AI */}
@@ -275,17 +297,43 @@ export default function CreateMusic({ library, setLibrary, onPlay, currentTrack 
                 <button
                   type="button"
                   onClick={() => setInstrumental(!instrumental)}
-                  disabled={generating}
+                  disabled={generating || !!lyrics.trim()}
                   className={`rounded-lg border px-3 py-1.5 text-[12px] font-medium transition-all ${
                     instrumental
                       ? 'border-[var(--color-accent)] bg-[var(--color-accent-light)] text-[var(--color-accent)]'
                       : 'border-[var(--color-border)] text-[var(--color-text-secondary)] hover:border-[var(--color-text-muted)]'
-                  }`}
+                  } ${lyrics.trim() ? 'opacity-50 cursor-not-allowed' : ''}`}
                 >
                   Instrumental
                 </button>
               </div>
             </div>
+          </div>
+        )}
+
+        {/* Custom Lyrics panel (expandable) */}
+        {showLyrics && (
+          <div className="border-t border-[var(--color-border-light)] px-5 py-4 animate-fade-in">
+            <div className="flex items-center justify-between mb-2">
+              <label className="block text-[11px] font-medium text-[var(--color-text-muted)]">
+                Custom Lyrics
+              </label>
+              <span className="text-[11px] text-[var(--color-text-muted)]">
+                {lyrics.length} / 3,000
+              </span>
+            </div>
+            <textarea
+              value={lyrics}
+              onChange={(e) => setLyrics(e.target.value)}
+              placeholder={"Write your lyrics here...\n\n[Verse 1]\nYour verse lyrics...\n\n[Chorus]\nYour chorus lyrics..."}
+              rows={8}
+              maxLength={3000}
+              className="w-full resize-none rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-input)] px-3 py-2.5 text-[13px] leading-relaxed text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-accent)] focus:outline-none"
+              disabled={generating}
+            />
+            <p className="mt-2 text-[11px] text-[var(--color-text-muted)]">
+              Use [Verse], [Chorus], [Bridge], etc. to structure your song. Custom lyrics will override instrumental mode.
+            </p>
           </div>
         )}
       </div>

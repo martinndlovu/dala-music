@@ -9,6 +9,7 @@ export async function generateMusic({
   title,
   vocalGender,
   negativeTags,
+  lyrics,
 }) {
   const body = { prompt, customMode, instrumental, model }
 
@@ -18,6 +19,7 @@ export async function generateMusic({
     if (vocalGender) body.vocalGender = vocalGender
   }
   if (negativeTags) body.negativeTags = negativeTags
+  if (lyrics) body.lyrics = lyrics
 
   const res = await fetch(`${BASE_URL}/webhook/dala-music-generate`, {
     method: 'POST',
